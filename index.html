@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carrera de Caballos y Probabilidad</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+            color: #1e293b;
+        }
+        .track-grid {
+            display: grid;
+            grid-template-columns: 40px repeat(17, 1fr);
+            gap: 4px;
+        }
+        .horse {
+            transition: transform 0.5s ease-in-out;
+            transform: translateX(0);
+        }
+        .finish-line {
+            background-image: repeating-conic-gradient(#cbd5e1 0% 25%, transparent 0% 50%);
+            background-size: 16px 16px;
+        }
+        .table-input {
+            width: 100%;
+            text-align: center;
+            background-color: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 0.375rem;
+            padding: 4px;
+        }
+        .table-input:focus {
+            outline: 2px solid #3b82f6;
+            outline-offset: 2px;
+        }
+        .btn {
+            transition: all 0.2s ease-in-out;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: translateY(0);
+            box-shadow: none;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-7xl mx-auto bg-white rounded-2xl shadow-lg p-6 md:p-8 space-y-8">
+        <header class="text-center">
+            <h1 class="text-3xl md:text-4xl font-bold text-slate-800">Carrera de Caballos y Probabilidad</h1>
+            <p class="text-slate-500 mt-2">Un juego para descubrir qué números salen más a menudo al lanzar dos dados.</p>
+        </header>
+
+        <!-- Sección 1: Apuestas -->
+        <section id="bettingSection" class="bg-slate-50 p-6 rounded-lg">
+            <h2 class="text-xl font-semibold mb-4 text-slate-700">1. ¡Hagan sus apuestas!</h2>
+            <p class="text-slate-600 mb-4">Antes de empezar, elige qué caballo crees que ganará la carrera. Recuerda, el número del caballo corresponde a la suma de los dos dados.</p>
+            <div class="flex flex-col sm:flex-row items-center gap-4">
+                <label for="horseBet" class="font-medium">Mi apuesta es por el caballo número:</label>
+                <select id="horseBet" class="p-2 border rounded-md bg-white shadow-sm focus:ring-2 focus:ring-blue-500">
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                    <option value="4">4</option>
+                    <option value="5">5</option>
+                    <option value="6">6</option>
+                    <option value="7" selected>7</option>
+                    <option value="8">8</option>
+                    <option value="9">9</option>
+                    <option value="10">10</option>
+                    <option value="11">11</option>
+                    <option value="12">12</option>
+                </select>
+                <button id="startGameBtn" class="btn bg-blue-600 text-white font-bold py-2 px-6 rounded-lg w-full sm:w-auto">Comenzar a Jugar</button>
+            </div>
+        </section>
+
+        <!-- Sección 2: Juego (Oculto inicialmente) -->
+        <main id="gameSection" class="hidden space-y-6">
+            <h2 class="text-xl font-semibold text-slate-700">2. ¡Que comience la carrera!</h2>
+            <div class="flex flex-col md:flex-row gap-6">
+                <!-- Pista de carreras -->
+                <div class="w-full md:w-3/4 bg-green-100 p-4 rounded-lg border-2 border-green-200">
+                    <div id="racetrack" class="track-grid space-y-1">
+                        <!-- Las pistas de los caballos se generarán con JS -->
+                    </div>
+                </div>
+
+                <!-- Controles del juego -->
+                <div class="w-full md:w-1/4 space-y-4">
+                    <div class="bg-slate-100 p-4 rounded-lg text-center">
+                        <h3 class="font-semibold text-lg mb-2">Lanzamiento</h3>
+                        <div class="flex justify-center gap-4 mb-2">
+                            <div id="die1" class="w-12 h-12 bg-white rounded-md shadow-md flex items-center justify-center text-2xl font-bold">?</div>
+                            <div id="die2" class="w-12 h-12 bg-white rounded-md shadow-md flex items-center justify-center text-2xl font-bold">?</div>
+                        </div>
+                        <p class="text-lg">Suma: <span id="diceSum" class="font-bold text-2xl text-blue-600">0</span></p>
+                    </div>
+                    <div id="messageCenter" class="p-4 bg-yellow-100 border border-yellow-200 text-yellow-800 rounded-lg text-center h-20 flex items-center justify-center font-medium">
+                        <p id="messageText">Presiona "Lanzar" para empezar.</p>
+                    </div>
+                    <button id="rollDiceBtn" class="btn w-full bg-green-600 text-white font-bold py-3 px-6 rounded-lg">Lanzar Dados</button>
+                    <button id="restartBtn" class="btn w-full bg-red-600 text-white font-bold py-3 px-6 rounded-lg hidden">Recomenzar Carrera</button>
+                </div>
+            </div>
+
+            <!-- Sección 3 y 4: Resultados -->
+            <section class="mt-8">
+                 <h2 class="text-xl font-semibold text-slate-700">3. Anotación de Resultados</h2>
+                 <p class="text-slate-600 mb-4">Aquí se registrará la posición final de cada caballo en las 4 carreras. La meta está en la casilla 16.</p>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-center border-collapse">
+                        <thead class="bg-slate-200">
+                            <tr>
+                                <th class="p-3 border border-slate-300">Caballo</th>
+                                <th class="p-3 border border-slate-300">Carrera 1</th>
+                                <th class="p-3 border border-slate-300">Carrera 2</th>
+                                <th class="p-3 border border-slate-300">Carrera 3</th>
+                                <th class="p-3 border border-slate-300">Carrera 4</th>
+                                <th class="p-3 border border-slate-300 font-bold">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody id="resultsTableBody" class="bg-white">
+                            <!-- Filas de resultados generadas con JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+
+        <!-- Sección 5: Análisis -->
+        <section id="analysisSection" class="hidden bg-slate-50 p-6 rounded-lg space-y-6">
+            <h2 class="text-2xl font-bold text-slate-700">5. Análisis de los Resultados</h2>
+            <p class="text-slate-600">Ahora que has completado las 4 carreras, es hora de analizar los datos. Observa la columna "Total" en la tabla de resultados y contesta a las siguientes preguntas.</p>
+            <div class="space-y-4">
+                <div>
+                    <label for="question1" class="font-semibold block mb-2">Al lanzar los dados y sumar los puntos, ¿hay sumas que aparecen más a menudo que otras o salen todas más o menos con la misma frecuencia?</label>
+                    <textarea id="question1" rows="3" class="w-full p-2 border rounded-md shadow-sm focus:ring-2 focus:ring-blue-500" placeholder="Escribe tu observación aquí..."></textarea>
+                </div>
+                <div>
+                    <label for="question2" class="font-semibold block mb-2">¿Crees que todos los caballos tienen las mismas posibilidades de ganar? En caso negativo, ¿qué caballos crees que tienen más posibilidades? ¿Sabrías decir por qué sucede eso?</label>
+                    <textarea id="question2" rows="4" class="w-full p-2 border rounded-md shadow-sm focus:ring-2 focus:ring-blue-500" placeholder="Escribe tu razonamiento aquí..."></textarea>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sección 6: Tabla de Sumas -->
+        <section id="sumsSection" class="hidden bg-slate-50 p-6 rounded-lg">
+            <h2 class="text-2xl font-bold text-slate-700">6. Explorando las Combinaciones</h2>
+            <p class="text-slate-600 mb-4">Para entender por qué algunos caballos tienen más posibilidades, completa la siguiente tabla. En cada casilla, escribe la suma de los números de su fila y su columna.</p>
+            <div class="overflow-x-auto">
+                <table class="border-collapse w-full max-w-md mx-auto">
+                    <thead>
+                        <tr>
+                            <th class="p-2 w-12 h-12 border bg-slate-300 text-2xl">+</th>
+                            <th class="p-2 w-12 h-12 border bg-blue-200">1</th>
+                            <th class="p-2 w-12 h-12 border bg-blue-200">2</th>
+                            <th class="p-2 w-12 h-12 border bg-blue-200">3</th>
+                            <th class="p-2 w-12 h-12 border bg-blue-200">4</th>
+                            <th class="p-2 w-12 h-12 border bg-blue-200">5</th>
+                            <th class="p-2 w-12 h-12 border bg-blue-200">6</th>
+                        </tr>
+                    </thead>
+                    <tbody id="sumsTableBody" class="text-center">
+                        <!-- Filas de la tabla de sumas generadas por JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        
+        <!-- Sección 7: Conclusiones -->
+        <section id="conclusionSection" class="hidden bg-blue-50 p-6 rounded-lg">
+             <h2 class="text-2xl font-bold text-slate-700">7. Conclusiones Finales</h2>
+             <div class="space-y-4">
+                <div>
+                    <label for="conclusion" class="font-semibold block mb-2">Compara la tabla de combinaciones con los resultados del juego. ¿Explica esto los resultados que obtuviste? Escribe tus conclusiones.</label>
+                    <textarea id="conclusion" rows="4" class="w-full p-2 border rounded-md shadow-sm focus:ring-2 focus:ring-blue-500" placeholder="Escribe tus conclusiones finales aquí..."></textarea>
+                </div>
+             </div>
+        </section>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Elementos del DOM
+            const startGameBtn = document.getElementById('startGameBtn');
+            const bettingSection = document.getElementById('bettingSection');
+            const gameSection = document.getElementById('gameSection');
+            const analysisSection = document.getElementById('analysisSection');
+            const sumsSection = document.getElementById('sumsSection');
+            const conclusionSection = document.getElementById('conclusionSection');
+
+            const racetrack = document.getElementById('racetrack');
+            const rollDiceBtn = document.getElementById('rollDiceBtn');
+            const restartBtn = document.getElementById('restartBtn');
+            const die1El = document.getElementById('die1');
+            const die2El = document.getElementById('die2');
+            const diceSumEl = document.getElementById('diceSum');
+            const messageText = document.getElementById('messageText');
+            const resultsTableBody = document.getElementById('resultsTableBody');
+            const sumsTableBody = document.getElementById('sumsTableBody');
+            
+            // Constantes del juego
+            const HORSES = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+            const GOAL = 16;
+            const TOTAL_RACES = 4;
+            const HORSE_COLORS = [
+                '#ef4444', '#f97316', '#eab308', '#84cc16', '#22c55e', '#14b8a6',
+                '#06b6d4', '#3b82f6', '#8b5cf6', '#d946ef', '#ec4899'
+            ];
+
+            // Estado del juego
+            let horsePositions = {};
+            let raceResults = Array(HORSES.length).fill(null).map(() => Array(TOTAL_RACES).fill(0));
+            let currentRace = 0;
+            let gameInProgress = false;
+
+            // --- INICIALIZACIÓN ---
+            
+            function initialize() {
+                // Crear pistas y caballos
+                racetrack.innerHTML = '';
+                HORSES.forEach((horseNum, index) => {
+                    const trackHTML = `
+                        <div class="flex items-center justify-center font-bold text-slate-700 bg-slate-200 rounded-l-md">${horseNum}</div>
+                        ${Array.from({ length: GOAL }).map((_, i) => `<div class="bg-green-200/50 h-8 rounded-sm cell-${horseNum}-${i+1}"></div>`).join('')}
+                        <div class="finish-line h-8 rounded-r-md"></div>
+                    `;
+                    const trackDiv = document.createElement('div');
+                    trackDiv.className = 'col-span-18 contents';
+                    trackDiv.innerHTML = trackHTML;
+                    racetrack.appendChild(trackDiv);
+
+                    const horseEl = document.createElement('div');
+                    horseEl.id = `horse-${horseNum}`;
+                    horseEl.className = 'horse w-6 h-6 rounded-full flex items-center justify-center text-white font-bold text-xs shadow-md';
+                    horseEl.style.backgroundColor = HORSE_COLORS[index];
+                    horseEl.style.gridRow = `${index + 1}`;
+                    horseEl.style.gridColumn = `2 / span 1`;
+                    horseEl.textContent = '🐎';
+                    racetrack.appendChild(horseEl);
+                });
+
+                // Crear tabla de resultados
+                resultsTableBody.innerHTML = '';
+                HORSES.forEach((horseNum, index) => {
+                    const row = document.createElement('tr');
+                    row.id = `results-row-${horseNum}`;
+                    row.className = 'border-b';
+                    row.innerHTML = `
+                        <td class="p-2 border font-bold bg-slate-100">${horseNum}</td>
+                        ${Array.from({ length: TOTAL_RACES }).map(() => `<td class="p-2 border"></td>`).join('')}
+                        <td class="p-2 border font-bold"></td>
+                    `;
+                    resultsTableBody.appendChild(row);
+                });
+
+                // Crear tabla de sumas
+                for (let i = 1; i <= 6; i++) {
+                    const row = document.createElement('tr');
+                    let cells = `<th class="p-2 w-12 h-12 border bg-red-200">${i}</th>`;
+                    for (let j = 1; j <= 6; j++) {
+                        const sum = i + j;
+                        // Pre-llenar algunas como en el ejemplo
+                        if ((i === 1 && j < 4) || (i === 2 && j === 1)) {
+                             cells += `<td class="p-2 w-12 h-12 border bg-gray-200 font-bold">${sum}</td>`;
+                        } else {
+                             cells += `<td class="p-2 w-12 h-12 border"><input type="number" class="table-input" data-sum="${sum}" /></td>`;
+                        }
+                    }
+                    row.innerHTML = cells;
+                    sumsTableBody.appendChild(row);
+                }
+                
+                resetBoard();
+            }
+
+            function resetBoard() {
+                HORSES.forEach(horseNum => {
+                    horsePositions[horseNum] = 0;
+                    const horseEl = document.getElementById(`horse-${horseNum}`);
+                    horseEl.style.transform = `translateX(0px)`;
+                });
+                die1El.textContent = '?';
+                die2El.textContent = '?';
+                diceSumEl.textContent = '0';
+            }
+
+            // --- LÓGICA DEL JUEGO ---
+
+            function rollDice() {
+                if (!gameInProgress) return;
+
+                const val1 = Math.floor(Math.random() * 6) + 1;
+                const val2 = Math.floor(Math.random() * 6) + 1;
+                const sum = val1 + val2;
+
+                die1El.textContent = val1;
+                die2El.textContent = val2;
+                diceSumEl.textContent = sum;
+
+                moveHorse(sum);
+            }
+
+            function moveHorse(horseNum) {
+                if (horsePositions[horseNum] < GOAL) {
+                    horsePositions[horseNum]++;
+                    const horseEl = document.getElementById(`horse-` + horseNum);
+                    const cellWidth = racetrack.querySelector('.cell-2-1').offsetWidth;
+                    const gapWidth = 4; // gap del grid
+                    const offset = horsePositions[horseNum] * (cellWidth + gapWidth);
+                    horseEl.style.transform = `translateX(${offset}px)`;
+
+                    messageText.textContent = `¡El caballo ${horseNum} avanza!`;
+
+                    if (horsePositions[horseNum] >= GOAL) {
+                        handleWin(horseNum);
+                    }
+                }
+            }
+            
+            function handleWin(winner) {
+                gameInProgress = false;
+                rollDiceBtn.disabled = true;
+                if (currentRace < TOTAL_RACES) {
+                    restartBtn.classList.remove('hidden');
+                }
+                
+                messageText.innerHTML = `🏁 <strong>¡El caballo ${winner} ha ganado la carrera ${currentRace + 1}!</strong>`;
+                
+                recordResults();
+                currentRace++;
+
+                if (currentRace >= TOTAL_RACES) {
+                    messageText.innerHTML += `<br>¡Todas las carreras han terminado! Analiza los resultados.`;
+                    restartBtn.disabled = true;
+                    restartBtn.textContent = 'Juego Terminado';
+                    calculateTotals();
+                    analysisSection.classList.remove('hidden');
+                    sumsSection.classList.remove('hidden');
+                    conclusionSection.classList.remove('hidden');
+                }
+            }
+            
+            function recordResults() {
+                HORSES.forEach((horseNum, index) => {
+                    raceResults[index][currentRace] = horsePositions[horseNum];
+                    const row = document.getElementById(`results-row-${horseNum}`);
+                    row.children[currentRace + 1].textContent = horsePositions[horseNum];
+                });
+            }
+
+            function calculateTotals() {
+                HORSES.forEach((horseNum, index) => {
+                    const total = raceResults[index].reduce((sum, val) => sum + val, 0);
+                    const row = document.getElementById(`results-row-${horseNum}`);
+                    row.lastElementChild.textContent = total;
+                });
+            }
+
+
+            // --- MANEJADORES DE EVENTOS ---
+            startGameBtn.addEventListener('click', () => {
+                bettingSection.classList.add('hidden');
+                gameSection.classList.remove('hidden');
+                gameInProgress = true;
+            });
+            
+            rollDiceBtn.addEventListener('click', rollDice);
+
+            restartBtn.addEventListener('click', () => {
+                resetBoard();
+                gameInProgress = true;
+                rollDiceBtn.disabled = false;
+                restartBtn.classList.add('hidden');
+                messageText.textContent = `Carrera ${currentRace + 1}. ¡Lanza los dados!`;
+            });
+
+            // Feedback en la tabla de sumas
+            sumsTableBody.addEventListener('input', e => {
+                if(e.target.tagName === 'INPUT') {
+                    const input = e.target;
+                    const correctSum = input.dataset.sum;
+                    if (input.value === correctSum) {
+                        input.style.backgroundColor = '#dcfce7'; // green-100
+                        input.style.borderColor = '#4ade80'; // green-400
+                    } else {
+                        input.style.backgroundColor = '#fee2e2'; // red-100
+                        input.style.borderColor = '#f87171'; // red-400
+                    }
+                }
+            });
+
+            // Iniciar todo
+            initialize();
+        });
+    </script>
+</body>
+</html>
